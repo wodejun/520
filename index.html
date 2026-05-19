@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>04 → 71</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --transition-speed: 0.8s;
+  }
+
+  body {
+    font-family: 'PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB', sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    height: 100dvh;
+    width: 100vw;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    background: #050508;
+  }
+
+  /* ===== Canvas ===== */
+  #particleCanvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ===== Eyelid Overlay ===== */
+  .eyelid {
+    position: fixed;
+    left: 0;
+    width: 100%;
+    height: 50vh;
+    background: #050508;
+    z-index: 100;
+    transition: transform 0.5s cubic-bezier(0.76, 0, 0.24, 1);
+    pointer-events: none;
+  }
+  .eyelid.top {
+    top: 0;
+    transform: translateY(-100%);
+  }
+  .eyelid.bottom {
+    bottom: 0;
+    transform: translateY(100%);
+  }
+  .eyelid.top.active {
+    transform: translateY(0);
+  }
+  .eyelid.bottom.active {
+    transform: translateY(0);
+  }
+
+  /* ===== Screens ===== */
+  .screen {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--transition-speed) ease;
+    padding: 2rem;
+  }
+  .screen.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* ===== Screen Backgrounds ===== */
+  .screen-1 { background: #050508; }
+  .screen-2 {
+    background: linear-gradient(180deg,
+      #fdf6ee 0%, #fef3e6 30%, #ffe8d4 70%, #ffdbc0 100%);
+  }
+  .screen-3 {
+    background: radial-gradient(ellipse at 50% 40%, #0d1a2d 0%, #060d1a 60%, #020510 100%);
+  }
+  .screen-4 {
+    background: linear-gradient(180deg,
+      #fff9f2 0%, #ffeedb 30%, #ffdcc0 70%, #ffc9a3 100%);
+  }
+  .screen-5 {
+    background: linear-gradient(180deg,
+      #fce4ec 0%, #fce0e8 30%, #f8bbd0 70%, #f48fb1 100%);
+  }
+  .screen-6 {
+    background: radial-gradient(ellipse at 50% 60%, #1a1f2e 0%, #0d1117 50%, #05080d 100%);
+  }
+
+  /* ===== Text Styles ===== */
+  .line {
+    text-align: center;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+    line-height: 1.8;
+  }
+  .screen.active .line {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .line.d1 { transition-delay: 0.3s; }
+  .line.d2 { transition-delay: 0.7s; }
+  .line.d3 { transition-delay: 1.1s; }
+  .line.d4 { transition-delay: 1.5s; }
+  .line.d5 { transition-delay: 1.9s; }
+  .line.d6 { transition-delay: 2.3s; }
+
+  /* Screen 1 - Entry */
+  .sc1-date {
+    font-size: clamp(1rem, 3vw, 1.3rem);
+    color: #666;
+    letter-spacing: 0.3em;
+    margin-bottom: 2rem;
+  }
+  .sc1-main {
+    font-size: clamp(1.2rem, 3.5vw, 1.6rem);
+    color: #999;
+    letter-spacing: 0.15em;
+  }
+  .sc1-breath {
+    color: #ccc;
+    animation: breathe 3s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+
+  /* Screen 2 - Open Eye */
+  .sc2-text {
+    font-size: clamp(1.6rem, 5vw, 2.4rem);
+    color: #5d4037;
+    font-weight: 300;
+    letter-spacing: 0.1em;
+  }
+  .sc2-sub {
+    font-size: clamp(1rem, 3vw, 1.3rem);
+    color: #8d6e63;
+    margin-top: 1rem;
+  }
+
+  /* Screen 3 - Close Eye */
+  .sc3-text {
+    font-size: clamp(1.6rem, 5vw, 2.4rem);
+    color: #c8d6e5;
+    font-weight: 300;
+    letter-spacing: 0.1em;
+  }
+  .sc3-highlight {
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    color: #e8c547;
+    font-weight: 400;
+    margin-top: 0.5rem;
+  }
+
+  /* Screen 4 - Open Eye Again */
+  .sc4-text {
+    font-size: clamp(1.4rem, 4vw, 1.9rem);
+    color: #4e342e;
+    font-weight: 300;
+    letter-spacing: 0.08em;
+  }
+  .sc4-sub {
+    font-size: clamp(1rem, 3vw, 1.3rem);
+    color: #795548;
+    margin-top: 1.5rem;
+  }
+
+  /* Screen 5 - Confession */
+  .sc5-name {
+    font-size: clamp(2.5rem, 8vw, 4.5rem);
+    color: #ad1457;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+  }
+  .sc5-line {
+    font-size: clamp(1.3rem, 4vw, 2rem);
+    color: #6a1b3a;
+    font-weight: 300;
+    margin-top: 0.8rem;
+  }
+  .sc5-big {
+    font-size: clamp(3.5rem, 10vw, 6rem);
+    color: #d81b60;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    margin-top: 1rem;
+    text-shadow: 0 0 40px rgba(216, 27, 96, 0.3);
+  }
+  .sc5-final {
+    font-size: clamp(1.1rem, 3.5vw, 1.5rem);
+    color: #880e4f;
+    font-weight: 300;
+    margin-top: 1.5rem;
+    line-height: 2;
+  }
+
+  /* Screen 6 - Ending */
+  .sc6-title {
+    font-size: clamp(1.4rem, 4.5vw, 2rem);
+    color: #c9d1d9;
+    font-weight: 300;
+    letter-spacing: 0.15em;
+  }
+  .sc6-sub {
+    font-size: clamp(1rem, 3vw, 1.3rem);
+    color: #8b949e;
+    margin-top: 1rem;
+    line-height: 2;
+  }
+  .sc6-sign {
+    font-size: clamp(1rem, 3vw, 1.2rem);
+    color: #58a6ff;
+    margin-top: 2rem;
+    letter-spacing: 0.1em;
+  }
+
+  /* ===== Buttons ===== */
+  .btn {
+    position: absolute;
+    bottom: clamp(3rem, 10vh, 5rem);
+    left: 50%;
+    transform: translateX(-50%);
+    background: none;
+    border: 1px solid;
+    padding: 0.7rem 2rem;
+    font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+    cursor: pointer;
+    letter-spacing: 0.15em;
+    transition: all 0.3s ease;
+    opacity: 0;
+    font-family: inherit;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+    z-index: 20;
+  }
+  .screen.active .btn {
+    opacity: 1;
+    transition: opacity 0.6s ease 2.7s, background 0.3s ease, color 0.3s ease;
+  }
+  .btn:hover {
+    filter: brightness(1.2);
+  }
+  .btn:active {
+    transform: translateX(-50%) scale(0.97);
+  }
+
+  .btn-dark { color: #666; border-color: #444; }
+  .btn-dark:hover { color: #ccc; border-color: #888; background: rgba(255,255,255,0.05); }
+
+  .btn-warm { color: #8d6e63; border-color: #a1887f; }
+  .btn-warm:hover { color: #4e342e; border-color: #6d4c41; background: rgba(255,255,255,0.4); }
+
+  .btn-night { color: #8899aa; border-color: #445566; }
+  .btn-night:hover { color: #c8d6e5; border-color: #8899aa; background: rgba(255,255,255,0.05); }
+
+  .btn-rose { color: #ad1457; border-color: #d81b60; }
+  .btn-rose:hover { color: #fff; border-color: #fff; background: rgba(216,27,96,0.3); }
+
+  .btn-end { color: #58a6ff; border-color: #30363d; }
+  .btn-end:hover { color: #79c0ff; border-color: #58a6ff; background: rgba(88,166,255,0.1); }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 480px) {
+    .screen { padding: 1.5rem; }
+    .btn {
+      bottom: clamp(2.5rem, 8vh, 4rem);
+      padding: 0.6rem 1.6rem;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .btn { padding: 0.8rem 2.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Particle Canvas -->
+<canvas id="particleCanvas"></canvas>
+
+<!-- Eyelid Overlays -->
+<div class="eyelid top" id="eyelidTop"></div>
+<div class="eyelid bottom" id="eyelidBottom"></div>
+
+<!-- ===== Screen 1: Entry ===== -->
+<div class="screen screen-1 active" id="screen1">
+  <div class="line d1 sc1-date">2026.5.20</div>
+  <div class="line d2 sc1-main">有一句话，藏了很久</div>
+  <button class="btn btn-dark" onclick="goTo(2, 'open')" id="btn1">点 击 开 启</button>
+</div>
+
+<!-- ===== Screen 2: Open Eye ===== -->
+<div class="screen screen-2" id="screen2">
+  <div class="line d1 sc2-text">每天早上睁开眼</div>
+  <div class="line d2 sc2-sub">看到的<br>是这个世界</div>
+  <button class="btn btn-warm" onclick="goTo(3, 'close')">闭 上 眼</button>
+</div>
+
+<!-- ===== Screen 3: Close Eye ===== -->
+<div class="screen screen-3" id="screen3">
+  <div class="line d1 sc3-text">每天晚上闭上眼</div>
+  <div class="line d2 sc3-highlight">看到的<br>是你</div>
+  <button class="btn btn-night" onclick="goTo(4, 'open')">睁 开 眼</button>
+</div>
+
+<!-- ===== Screen 4: Open Eye Again ===== -->
+<div class="screen screen-4" id="screen4">
+  <div class="line d1 sc4-text">后来我才明白</div>
+  <div class="line d2 sc4-text">不是眼睛的问题</div>
+  <div class="line d3 sc4-sub">是心里<br>已经住进了一个人</div>
+  <button class="btn btn-warm" onclick="goTo(5, 'fade')">继 续</button>
+</div>
+
+<!-- ===== Screen 5: Confession ===== -->
+<div class="screen screen-5" id="screen5">
+  <div class="line d1 sc5-name">71 女士</div>
+  <div class="line d2 sc5-line">这个人</div>
+  <div class="line d3 sc5-line">就是你</div>
+  <div class="line d4 sc5-big">5 2 0</div>
+  <div class="line d5 sc5-final">
+    我想和你<br>
+    从睁眼到闭眼<br>
+    从今天到每一天
+  </div>
+  <button class="btn btn-rose" onclick="goTo(6, 'fade')">继 续</button>
+</div>
+
+<!-- ===== Screen 6: Ending ===== -->
+<div class="screen screen-6" id="screen6">
+  <div class="line d1 sc6-title">这个故事</div>
+  <div class="line d2 sc6-title">才刚刚开始</div>
+  <div class="line d3 sc6-sub">
+    下一章<br>
+    等你来写
+  </div>
+  <div class="line d4 sc6-sign">— 04先生</div>
+  <button class="btn btn-end" id="btnEnd">未 完 待 续 ···</button>
+</div>
+
+<script>
+// ===== DOM Elements =====
+const canvas = document.getElementById('particleCanvas');
+const ctx = canvas.getContext('2d');
+const eyelidTop = document.getElementById('eyelidTop');
+const eyelidBottom = document.getElementById('eyelidBottom');
+
+// ===== Canvas Resize =====
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// ===== Particle System =====
+let particles = [];
+let particleMode = 'none'; // 'none' | 'stars' | 'lightDust' | 'hearts'
+let animationId;
+
+function createParticles(mode) {
+  particles = [];
+  const count = window.innerWidth < 480 ? 60 : 120;
+
+  switch (mode) {
+    case 'stars':
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.8 + 0.3,
+          opacity: Math.random(),
+          speed: Math.random() * 0.015 + 0.003,
+          phase: Math.random() * Math.PI * 2,
+          // shooting star properties
+          isShooting: false,
+          shootX: 0, shootY: 0,
+          shootVx: 0, shootVy: 0,
+          shootLife: 0,
+          shootMaxLife: 0,
+        });
+      }
+      // Add a few shooting stars initially
+      spawnShootingStar();
+      break;
+
+    case 'lightDust':
+      for (let i = 0; i < count * 0.7; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 3 + 1,
+          opacity: Math.random() * 0.4 + 0.1,
+          speedY: -(Math.random() * 0.3 + 0.1),
+          speedX: (Math.random() - 0.5) * 0.2,
+          color: Math.random() < 0.5 ? '255,220,180' : '255,240,220',
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+      break;
+
+    case 'hearts':
+      for (let i = 0; i < count * 1.2; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: canvas.height + Math.random() * 200,
+          r: Math.random() * 4 + 2,
+          opacity: Math.random() * 0.6 + 0.4,
+          speedY: -(Math.random() * 0.8 + 0.3),
+          speedX: (Math.random() - 0.5) * 0.5,
+          wobble: Math.random() * 0.03,
+          wobblePhase: Math.random() * Math.PI * 2,
+          type: Math.random() < 0.3 ? 'heart' : 'petal',
+          color: ['#f48fb1','#f06292','#ec407a','#e91e63','#f8bbd0','#fff'][Math.floor(Math.random() * 6)],
+        });
+      }
+      break;
+
+    default:
+      particles = [];
+  }
+}
+
+function spawnShootingStar() {
+  if (particleMode !== 'stars') return;
+  // Pick a random existing particle or create a new one
+  const star = {
+    x: Math.random() * canvas.width * 0.8,
+    y: Math.random() * canvas.height * 0.4,
+    r: 1.5,
+    opacity: 1,
+    speed: 0.01,
+    phase: 0,
+    isShooting: true,
+    shootX: Math.random() * canvas.width * 0.8,
+    shootY: Math.random() * canvas.height * 0.4,
+    shootVx: (Math.random() * 4 + 3) * (Math.random() < 0.5 ? 1 : -0.5),
+    shootVy: Math.random() * 2 + 1,
+    shootLife: 0,
+    shootMaxLife: 60 + Math.random() * 40,
+  };
+  particles.push(star);
+}
+
+function drawHeart(ctx, x, y, size, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 10, size / 10);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  // Parametric heart shape
+  for (let t = 0; t < Math.PI * 2; t += 0.05) {
+    const px = 16 * Math.pow(Math.sin(t), 3);
+    const py = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+    if (t === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  for (const p of particles) {
+    switch (particleMode) {
+      case 'stars':
+        if (p.isShooting) {
+          // Shooting star
+          p.shootLife++;
+          p.shootX += p.shootVx;
+          p.shootY += p.shootVy;
+          const alpha = 1 - p.shootLife / p.shootMaxLife;
+
+          // Trail
+          ctx.strokeStyle = `rgba(255,255,255,${alpha * 0.6})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(p.shootX, p.shootY);
+          ctx.lineTo(p.shootX - p.shootVx * 8, p.shootY - p.shootVy * 8);
+          ctx.stroke();
+
+          // Head
+          ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+          ctx.beginPath();
+          ctx.arc(p.shootX, p.shootY, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (p.shootLife >= p.shootMaxLife) {
+            p.isShooting = false;
+          }
+        } else {
+          // Twinkling star
+          p.phase += p.speed;
+          const alpha = 0.3 + 0.7 * Math.abs(Math.sin(p.phase));
+          ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          // Glow
+          if (p.r > 1.2) {
+            ctx.fillStyle = `rgba(200,220,255,${alpha * 0.3})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        break;
+
+      case 'lightDust':
+        p.y += p.speedY;
+        p.x += p.speedX + Math.sin(p.phase) * 0.3;
+        p.phase += 0.02;
+        if (p.y < -20) { p.y = canvas.height + 20; p.x = Math.random() * canvas.width; }
+        if (p.x < -20) p.x = canvas.width + 20;
+        if (p.x > canvas.width + 20) p.x = -20;
+        ctx.fillStyle = `rgba(${p.color},${p.opacity})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+
+      case 'hearts':
+        p.y += p.speedY;
+        p.x += p.speedX + Math.sin(p.wobblePhase) * 0.5;
+        p.wobblePhase += p.wobble;
+        if (p.y < -50) {
+          p.y = canvas.height + 50;
+          p.x = Math.random() * canvas.width;
+        }
+        ctx.globalAlpha = p.opacity;
+        if (p.type === 'heart') {
+          drawHeart(ctx, p.x, p.y, p.r * 3, p.color);
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        break;
+    }
+  }
+}
+
+function animate() {
+  drawParticles();
+
+  // Random shooting star in star mode
+  if (particleMode === 'stars' && Math.random() < 0.003) {
+    spawnShootingStar();
+  }
+
+  // Clean up old shooting stars
+  if (particleMode === 'stars') {
+    particles = particles.filter(p => !p.isShooting || p.shootLife < p.shootMaxLife);
+  }
+
+  animationId = requestAnimationFrame(animate);
+}
+
+// Start animation loop
+animate();
+
+// ===== Screen Management =====
+let currentScreen = 1;
+let isTransitioning = false;
+
+function switchParticleMode(screenNum) {
+  const modeMap = {
+    1: 'none',
+    2: 'lightDust',
+    3: 'stars',
+    4: 'lightDust',
+    5: 'hearts',
+    6: 'none',
+  };
+  const newMode = modeMap[screenNum] || 'none';
+  if (newMode !== particleMode) {
+    particleMode = newMode;
+    createParticles(particleMode);
+  }
+}
+
+function goTo(targetScreen, transitionType) {
+  if (isTransitioning) return;
+  isTransitioning = true;
+
+  const prevScreen = document.getElementById(`screen${currentScreen}`);
+  const nextScreen = document.getElementById(`screen${targetScreen}`);
+
+  function switchScreen() {
+    prevScreen.classList.remove('active');
+    switchParticleMode(targetScreen);
+    nextScreen.classList.add('active');
+    currentScreen = targetScreen;
+  }
+
+  switch (transitionType) {
+    case 'open':
+    case 'close':
+      // Blink: close → switch → open
+      eyelidTop.classList.add('active');
+      eyelidBottom.classList.add('active');
+      setTimeout(() => {
+        switchScreen();
+        setTimeout(() => {
+          eyelidTop.classList.remove('active');
+          eyelidBottom.classList.remove('active');
+          isTransitioning = false;
+        }, 400);
+      }, 500);
+      break;
+
+    case 'fade':
+      switchScreen();
+      setTimeout(() => { isTransitioning = false; }, 900);
+      break;
+
+    default:
+      switchScreen();
+      setTimeout(() => { isTransitioning = false; }, 900);
+  }
+}
+
+// Initialize with no particles on screen 1
+switchParticleMode(1);
+
+// ===== Keyboard support =====
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    const btns = document.querySelectorAll(`#screen${currentScreen} .btn`);
+    if (btns.length > 0) btns[0].click();
+  }
+});
+
+// ===== Prevent scroll =====
+document.addEventListener('touchmove', (e) => { e.preventDefault(); }, { passive: false });
+
+// ===== Ending button special behavior =====
+document.getElementById('btnEnd').addEventListener('click', function() {
+  this.textContent = '❤';
+  this.style.fontSize = '2rem';
+  this.style.borderColor = '#f06292';
+  this.style.color = '#f06292';
+  setTimeout(() => {
+    this.textContent = '未 完 待 续 ···';
+    this.style.fontSize = '';
+    this.style.borderColor = '#30363d';
+    this.style.color = '#58a6ff';
+  }, 2000);
+});
+
+console.log('%c04 → 71 %c❤', 'font-size:24px;color:#d81b60;', 'font-size:16px;');
+console.log('%c这个故事，未完待续', 'color:#8b949e;font-style:italic;');
+</script>
+
+</body>
+</html>
